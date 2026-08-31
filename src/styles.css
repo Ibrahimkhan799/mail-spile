@@ -540,7 +540,7 @@ select.tool:hover {
 }
 
 .ad-slot {
-  margin: 16px 24px;
+  margin: 12px 24px;
   border: 1px dashed var(--line-2);
   background: repeating-linear-gradient(
     -45deg,
@@ -551,7 +551,7 @@ select.tool:hover {
   );
   color: var(--muted);
   text-align: center;
-  padding: 18px 12px;
+  padding: 10px 12px;
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;

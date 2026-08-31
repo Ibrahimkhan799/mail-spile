@@ -75,7 +75,14 @@ function androidInvert(
   role: "background" | "text",
 ): { inverted: RGB; reason: string } {
   // Pure white / near-white canvas: Gmail snaps to a hard dark surface.
+  // Button labels and other light text must NOT follow the canvas snap.
   if (Y >= 0.985) {
+    if (role === "text") {
+      return {
+        inverted: { r: 245, g: 245, b: 245, a: rgb.a },
+        reason: "light-text-keep",
+      };
+    }
     return {
       inverted: { r: 26, g: 26, b: 26, a: rgb.a },
       reason: "pure-white-snap",
@@ -85,6 +92,12 @@ function androidInvert(
   // Off-white neutrals: lifted dark gray, hue faintly preserved.
   // #f8f9fa lands here — NOT the same black as #ffffff.
   if (Y >= 0.88 && hsl.s < 0.18) {
+    if (role === "text") {
+      return {
+        inverted: hslToRgb({ h: hsl.h, s: hsl.s * 0.2, l: 0.9, a: rgb.a }),
+        reason: "light-text-keep",
+      };
+    }
     const lift = (0.985 - Y) * 2.8;
     const l = clamp(0.145 + lift, 0.14, 0.22);
     return {
@@ -136,12 +149,24 @@ function iosInvert(
 ): { inverted: RGB; reason: string } {
   // Gmail iOS is milder: it tints the canvas rather than snapping to black.
   if (Y >= 0.985) {
+    if (role === "text") {
+      return {
+        inverted: { r: 242, g: 242, b: 242, a: rgb.a },
+        reason: "ios-light-text-keep",
+      };
+    }
     return {
       inverted: { r: 32, g: 33, b: 36, a: rgb.a },
       reason: "ios-white-dim",
     };
   }
   if (Y >= 0.88 && hsl.s < 0.18) {
+    if (role === "text") {
+      return {
+        inverted: hslToRgb({ h: 220, s: 0.04, l: 0.88, a: rgb.a }),
+        reason: "ios-light-text-keep",
+      };
+    }
     const l = clamp(0.18 + (0.985 - Y) * 1.6, 0.17, 0.26);
     return {
       inverted: hslToRgb({ h: 220, s: 0.05, l, a: rgb.a }),
@@ -184,15 +209,19 @@ const BG_PROPS = new Set([
   "outline-color",
 ]);
 
+const SKIP_INVERT_PROPS = new Set(["filter", "background-image", "-ms-filter"]);
+
 export function invertCssValue(
   css: string,
   profile: InvertProfile,
   prop?: string,
 ): string {
+  const name = prop?.toLowerCase() ?? "";
+  if (SKIP_INVERT_PROPS.has(name)) return css;
   const role: "auto" | "background" | "text" =
-    prop && BG_PROPS.has(prop.toLowerCase())
+    BG_PROPS.has(name)
       ? "background"
-      : prop === "color"
+      : name === "color"
         ? "text"
         : "auto";
   return rewriteColorsInCss(css, (_hex, rgb) => {

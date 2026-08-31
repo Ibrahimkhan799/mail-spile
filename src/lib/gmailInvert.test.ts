@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { relativeLuminance, parseColor } from "./colors";
-import { invertColor, invertHex, mutationFor } from "./gmailInvert";
+import { invertColor, invertCssValue, invertHex, mutationFor } from "./gmailInvert";
 
 describe("Gmail Android inversion", () => {
   it("snaps pure white to a harder black than off-white", () => {
@@ -17,6 +17,12 @@ describe("Gmail Android inversion", () => {
     const text = invertColor("#0f172a", "gmail-android", "text")!;
     expect(text.reason).toBe("dark-text-lift");
     expect(text.invertedLuminance).toBeGreaterThan(0.5);
+  });
+
+  it("keeps white button labels light instead of snapping to canvas black", () => {
+    const label = invertColor("#ffffff", "gmail-android", "text")!;
+    expect(label.reason).toBe("light-text-keep");
+    expect(label.invertedLuminance).toBeGreaterThan(0.8);
   });
 
   it("does not invert already-dark indigo as if it were a canvas", () => {
@@ -39,5 +45,10 @@ describe("mutation matrix", () => {
   it("warns when white will eat transparent logos", () => {
     const m = mutationFor("#ffffff")!;
     expect(m.warning).toMatch(/logos/i);
+  });
+
+  it("leaves drop-shadow filter colors alone so logo halos survive the preview", () => {
+    const css = "drop-shadow(0 0 2px rgba(255,255,255,.9))";
+    expect(invertCssValue(css, "gmail-android", "filter")).toBe(css);
   });
 });
